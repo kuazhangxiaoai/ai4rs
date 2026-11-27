@@ -1,7 +1,7 @@
 {
   "nproc": 10,
   "img_dirs": [
-    "data/DOTA/test/images/"
+    "data/DOTAv10/test/images/"
   ],
   "ann_dirs": null,
   "sizes": [
@@ -21,6 +21,6 @@
     116,
     124
   ],
-  "save_dir": "data/split_ss_dota/test/",
+  "save_dir": "data/DOTAv10_SS_1024/test/",
   "save_ext": ".png"
 }

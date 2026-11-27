@@ -35,7 +35,7 @@ def add_parser(parser):
         default=None,
         help='json config file for split images')
     parser.add_argument(
-        '--nproc', type=int, default=10, help='the procession number')
+        '--nproc', type=int, default=8, help='the procession number')
 
     # argument for loading data
     parser.add_argument(

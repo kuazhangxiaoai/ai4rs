@@ -587,8 +587,7 @@ class RTDETRHybridEncoder(BaseModule):
             memory = self.transformer_blocks[i](
                 src_flatten, query_pos=pos_embed, key_padding_mask=None)
             outs[enc_ind] = memory.permute(0, 2,
-                                           1).contiguous().reshape(b, c, h, w)
-
+                                           1).contiguous().reshape(b, c, h, w) #最后一层添加PositionEmbeding
         return tuple(outs)
 
     def forward(self, inputs: Tuple[Tensor]) -> Tuple[Tensor]:

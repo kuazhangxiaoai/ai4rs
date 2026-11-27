@@ -106,7 +106,7 @@ class RotatedRTDETR(RotatedDINO):
         spatial_shapes = torch.cat(spatial_shapes).view(-1, 2)
         level_start_index = torch.cat((
             spatial_shapes.new_zeros((1, )),  # (num_level)
-            spatial_shapes.prod(1).cumsum(0)[:-1]))
+            spatial_shapes.prod(1).cumsum(0)[:-1])) #各层网格起始位置
 
         encoder_inputs_dict = dict(
             mlvl_feats=mlvl_feats, spatial_shapes=spatial_shapes)
@@ -221,6 +221,7 @@ class RotatedRTDETR(RotatedDINO):
             topk_coords = topk_coords_unact.sigmoid()
             topk_coords_unact = topk_coords_unact.detach()
 
+            # dn: denoising queries for training
             dn_label_query, dn_bbox_query, dn_mask, dn_meta = \
                 self.dn_query_generator(batch_data_samples)
             query = query.detach()  # detach() is not used in DINO
@@ -254,6 +255,7 @@ class RotatedRTDETR(RotatedDINO):
             spatial_shapes: Tensor) -> Tuple[Tensor, Tensor]:
         assert memory_mask is None
 
+        #128*128+64*64+32*32=21504
         batch_size = memory.size(0)
         if (not self.training and self.proposals is not None
                 and self.proposals_valid is not None and batch_size == 1):
@@ -289,7 +291,7 @@ class RotatedRTDETR(RotatedDINO):
                     0, W - 1, W, dtype=torch.float32, device=device))
             grid = torch.cat([grid_x.unsqueeze(-1), grid_y.unsqueeze(-1)], -1)
             grid = (grid.unsqueeze(0).expand(batch_size, -1, -1, -1) +
-                    0.5) / scale
+                    0.5) / scale # unified the grid to [0, 1] range
             wh = torch.ones_like(grid) * 0.05 * (2.0**lvl)
             # set default angle to 0 radian.
             rad = torch.ones_like(grid_x).expand(batch_size, -1,

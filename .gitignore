@@ -125,3 +125,5 @@ tmp
 
 # custom
 mmrotate/.mim
+.vscode/launch.json
+.vscode/settings.json
