@@ -1,6 +1,6 @@
 # dataset settings
 dataset_type = 'DOTADataset'
-data_root = 'data/split_ss_dota/'
+data_root = 'data/DOTAv10_SS_1024'
 backend_args = None
 
 train_pipeline = [
