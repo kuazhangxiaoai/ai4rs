@@ -147,7 +147,7 @@ class RotatedRTDETR(RotatedDINO):
             feat_flatten.append(feat)
 
         # (bs, num_feat_points, dim)
-        memory = torch.cat(feat_flatten, 1)
+        memory = torch.cat(feat_flatten, 1)  #image embeding
 
         encoder_outputs_dict = dict(
             memory=memory, memory_mask=None, spatial_shapes=spatial_shapes)
