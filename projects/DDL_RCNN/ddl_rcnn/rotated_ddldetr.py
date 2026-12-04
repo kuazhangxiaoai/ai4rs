@@ -24,6 +24,15 @@ class OrientedDDLDETR(RotatedDINO):
         if spatial_shapes is not None:
             spatial_shapes = tuple(map(tuple, spatial_shapes))
             proposal, proposals_vaild = self.gen_proposals(spatial_shapes)
+            self.register_buffer('proposal', proposal, persistent=False)
+            self.register_buffer('proposals_vaild', proposals_vaild, persistent=False)
+        else:
+            self.proposal = None
+            self.proposals_vaild = None
+
+        if use_syncbn and get_world_size() > 1:
+            torch.nn.SyncBatchNorm.convert_sync_batchnorm(self)
+            print_log('Using SyncBatchNorm()', 'current')
 
     def _init_layers(self) -> None:
         """Initialize layers except for backbone, neck and bbox_head."""
@@ -44,6 +53,67 @@ class OrientedDDLDETR(RotatedDINO):
                 m.init_weights()
         nn.init.xavier_uniform_(self.memory_trans_fc.weight)
 
+    def pre_transformer(self, feats: Tuple[Tensor], batch_data_samples: OptSampleList=None)->Tuple[Dict, Dict]:
+        """Process image features before feeding them to the transformer.
+
+        The forward procedure of the transformer is defined as:
+        'pre_transformer' -> 'encoder' -> 'pre_decoder' -> 'decoder'
+        More details can be found at `TransformerDetector.forward_transformer`
+        in `mmdet/detector/base_detr.py`.
+
+        Args:
+            mlvl_feats (tuple[Tensor]): Multi-level features that may have
+                different resolutions, output from neck. Each feature has
+                shape (bs, dim, h_lvl, w_lvl), where 'lvl' means 'layer'.
+            batch_data_samples (list[:obj:`DetDataSample`], optional): The
+                batch data samples. It usually includes information such
+                as `gt_instance` or `gt_panoptic_seg` or `gt_sem_seg`.
+                Defaults to None.
+
+        Returns:
+            tuple[dict]: The first dict contains the inputs of encoder and the
+            second dict contains the inputs of decoder.
+
+            - encoder_inputs_dict (dict): The keyword args dictionary of
+              `self.forward_encoder()`, which includes 'mlvl_feats' and
+              'spatial_shapes'.
+            - decoder_inputs_dict (dict): The keyword args dictionary of
+              `self.forward_decoder()`, which includes 'spatial_shapes' and
+              `level_start_index`.
+        """
+        spatial_shapes = torch.cat([torch._shape_as_tensor(f)[2:].to(f.device) for f in feats]).view(-1,2)
+        level_start_index = torch.cat([
+            spatial_shapes.new_zeros((1,)),
+            spatial_shapes.prod(1).cumsum(0)[:-1]
+        ])
+
+        encoder_inputs_dict = dict(
+            mlvl_feats=feats,
+            spatial_shapes=spatial_shapes
+        )
+
+        decoder_inputs_dict = dict(
+            memory_mask=None,
+            spatial_shapes=spatial_shapes,
+            level_start_index=level_start_index,
+            valid_ratios=None
+        )
+
+        return encoder_inputs_dict, decoder_inputs_dict
+
+    def forward_encoder(self, mlvl_feats: Tuple[Tensor], spatial_shapes: Tensor)->Dict:
+        mlvl_feats = self.encoder(mlvl_feats)
+        feats_flatten = []
+        for feat in mlvl_feats:
+            batch_size, c, h, w = feat.shape
+            # [bs, c, h_lvl, w_lvl] -> [bs, h_lvl*w_lvl, c]
+            feat = feat.view(batch_size, c, -1).permute(0, 2, 1)
+            feats_flatten.append(feat)
+        memory = torch.cat(feats_flatten, 1)
+        encoder_outputs_dict = dict(
+            memory=memory, memory_mask=None, spatial_shapes=spatial_shapes)
+        return encoder_outputs_dict
+
     @staticmethod
     @lru_cache
     def gen_proposals(spatial_shapes: Tuple[Tuple[int, int]], 
@@ -55,6 +125,28 @@ class OrientedDDLDETR(RotatedDINO):
             H, W = HW
             HW = torch.tensor(HW, dtype=torch.float32, device=device)
             scale = HW.unsqueeze(0).flip(dims=[0,1]).view(1,1,1,2)
+            grid_y, grid_x = torch.meshgrid(
+                torch.linspace(0, H-1, H, dtype=torch.float32, device=device),
+                torch.linspace(0, W-1, W, dtype=torch.float32, device=device)
+            )
+            gird = torch.cat([grid_x.unsqueeze(-1), grid_y.unsqueeze(-1)], dim=-1)
+            grid = grid.unsqueeze(0).expand(batch_size, -1, -1, -1) + 0.5 / scale #make grid unified to (0-1)
+            wh = torch.ones_like(grid) * 0.5 * (2 ** level_id)
+            rad = torch.ones_like(grid_x).expand(batch_size, -1, -1).unsqueeze(-1) * 0.5
+            proposal = torch.cat((grid, wh, rad), -1).view(batch_size, -1, 5)
+            proposals.append(proposal)
+        output_proposals = torch.cat(proposals, dim=1)
+        valid = (
+            (output_proposals > 0.01) & (output_proposals < 0.99)
+            ).sum(dim=-1, keepdim=True) == output_proposals.shape[-1]
+        output_proposals = torch.log(output_proposals / (1 - output_proposals))  #???
+        output_proposals = output_proposals.masked_fill(~valid, float('-inf'))
+
+        return output_proposals.to(dtype), valid.to(dtype)
+
+
+
+
 
 
 if __name__ == '__main__':
