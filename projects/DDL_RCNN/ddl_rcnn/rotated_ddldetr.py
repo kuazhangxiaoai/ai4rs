@@ -11,6 +11,7 @@ from mmdet.structures import OptSampleList
 from projects.rotated_dino.rotated_dino import RotatedDINO, RotatedMultiScaleDeformableAttention
 from projects.rotated_rtdetr.rotated_rtdetr.rtdetr_layers import RTDETRHybridEncoder
 from projects.rotated_rtdetr.rotated_rtdetr.rotated_rtdetr_layers import RotatedRTDETRTransformerDecoder
+from projects.DDL_RCNN.ddl_rcnn.rotated_ddldetr_layers import DDLDetrHWAEncoder
 
 class OrientedDDLDETR(RotatedDINO):
     def __init__(self, *args, 
@@ -36,7 +37,8 @@ class OrientedDDLDETR(RotatedDINO):
 
     def _init_layers(self) -> None:
         """Initialize layers except for backbone, neck and bbox_head."""
-        self.encoder = RTDETRHybridEncoder(**self.encoder)
+        #self.encoder = RTDETRHybridEncoder(**self.encoder)
+        self.encoder = DDLDetrHWAEncoder(**self.encoder)
         self.decoder = RotatedRTDETRTransformerDecoder(**self.decoder)
         self.embed_dims = self.decoder.embed_dims
         self.memory_trans_fc = nn.Linear(self.embed_dims, self.embed_dims)
@@ -166,7 +168,9 @@ if __name__ == '__main__':
     cfg.launcher = "none"
     cfg.work_dir = osp.join('./work_dirs',"ddl_rtdetr_fpn_1x_dota_le90")
     runner = Runner.from_cfg(cfg)
-    
+    runner.train()
+
+
     print('done')
 
 
