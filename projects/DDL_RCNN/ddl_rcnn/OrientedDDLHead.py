@@ -8,6 +8,7 @@ from mmrotate.registry import MODELS
 
 @MODELS.register_module()
 class OrientedDDLHead(nn.Module):
+    """Oriented DDL Head for object detection."""
     def __init__(self, cls_num, in_channels, out_channels):
         super().__init__()
         self.cls_num = cls_num
