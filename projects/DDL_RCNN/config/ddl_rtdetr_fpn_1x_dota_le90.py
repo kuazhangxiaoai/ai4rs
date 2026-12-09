@@ -70,6 +70,7 @@ model = dict(
         #use_encoder_idx=[-1],
         #num_encoder_layers=1,
         num_layers=1,
+        query_ratio=4.0,
         in_channels=[256, 256, 256],
         fpn_cfg=dict(
             type=RTDETRFPN,
@@ -78,12 +79,17 @@ model = dict(
             expansion=1.0,
             norm_cfg=dict(type='BN', requires_grad=True)),
         layer_cfg=dict(
-            self_attn_cfg=dict(embed_dims=256, num_heads=8, dropout=0.0),
-            ffn_cfg=dict(
-                embed_dims=256,
-                feedforward_channels=1024,  # 2048 for DINO
-                ffn_drop=0.0,
-                act_cfg=dict(type='GELU')))),  # ReLU for DINO
+            in_channels=256, 
+            out_channels=256, 
+            window_size=16,
+            num_head=8,
+            #self_attn_cfg=dict(embed_dims=256, num_heads=8, dropout=0.0),
+            #ffn_cfg=dict(
+            #    embed_dims=256,
+            #    feedforward_channels=1024,  # 2048 for DINO
+            #    ffn_drop=0.0,
+            #    act_cfg=dict(type='GELU')))),  # ReLU for DINO
+        )),
     decoder=dict(
         num_layers=6,
         return_intermediate=True,

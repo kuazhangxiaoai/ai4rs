@@ -148,9 +148,6 @@ class OrientedDDLDETR(RotatedDINO):
 
 
 
-
-
-
 if __name__ == '__main__':
     import os.path as osp
     from mmdet.utils import register_all_modules as register_all_modules_mmdet
