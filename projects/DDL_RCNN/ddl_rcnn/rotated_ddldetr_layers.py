@@ -119,7 +119,7 @@ class HierarchicalWindowAttention(BaseModule):
             _global = modulation[i, :, :, :].unsqueeze(0).expand(num_windows, -1, -1, -1)
         
         
-        return self.window_reverse(windowed_x, self.window_size, h, w)
+        return None
 
     def window_partion(self, x: Tensor, window_size: int) -> Tensor:
         """
