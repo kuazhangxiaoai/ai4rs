@@ -78,8 +78,8 @@ model = dict(
             out_channels=256,
             expansion=1.0,
             norm_cfg=dict(type='BN', requires_grad=True)),
-        layer_cfg=dict(
-            in_channels=256, 
+        layer_cfg=dict( 
+            hidden_channels=[256],
             out_channels=256, 
             window_size=16,
             num_head=8,
